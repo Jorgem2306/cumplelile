@@ -16,13 +16,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const wishMsg = document.getElementById('wish-msg');
     const relightBtn = document.getElementById('relight-btn');
 
-    const modal = document.getElementById('modal');
-    const modalTitle = document.getElementById('modal-title');
-    const modalText = document.getElementById('modal-text');
-    const modalCloseBtn = document.getElementById('modal-close-btn');
-    const modalCloseX = document.getElementById('modal-close-x');
-
-    const envelopeButtons = document.querySelectorAll('.envelope-btn');
     const videos = document.querySelectorAll('.memory-video');
     const revealItems = document.querySelectorAll('.reveal-item');
 
@@ -33,8 +26,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let isTransitioning = false;
     let candlesBlown = false;
     let musicAvailable = false;
-    let revealObserver = null;
-    let modalCloseTimer = null;
 
     function launchConfetti(options) {
         if (typeof confetti === 'function') {
@@ -68,49 +59,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function setupScrollReveals() {
-        if (revealObserver) {
-            revealObserver.disconnect();
-        }
-
-        revealItems.forEach((item) => {
+    function revealInteriorItems() {
+        revealItems.forEach((item, index) => {
             item.classList.remove('is-revealed');
-            item.style.transitionDelay = '0ms';
+            item.style.transitionDelay = `${index * 320}ms`;
         });
 
-        if (!('IntersectionObserver' in window)) {
-            revealItems.forEach((item, index) => {
-                item.style.transitionDelay = `${index * 260}ms`;
-                item.classList.add('is-revealed');
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                revealItems.forEach((item) => {
+                    item.classList.add('is-revealed');
+                });
             });
-            return;
-        }
-
-        let batchIndex = 0;
-        let batchResetTimer = null;
-
-        revealObserver = new IntersectionObserver((entries, observer) => {
-            entries.forEach((entry) => {
-                if (!entry.isIntersecting) return;
-
-                const delay = batchIndex * 280;
-                batchIndex++;
-                entry.target.style.transitionDelay = `${delay}ms`;
-                entry.target.classList.add('is-revealed');
-                observer.unobserve(entry.target);
-
-                clearTimeout(batchResetTimer);
-                batchResetTimer = setTimeout(() => {
-                    batchIndex = 0;
-                }, 150);
-            });
-        }, {
-            threshold: 0.14,
-            rootMargin: '0px 0px -40px 0px'
-        });
-
-        revealItems.forEach((item) => {
-            revealObserver.observe(item);
         });
     }
 
@@ -150,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             requestAnimationFrame(() => {
                 cardInterior.classList.add('is-visible');
-                setupScrollReveals();
+                revealInteriorItems();
             });
 
             window.scrollTo({ top: 0, behavior: 'instant' });
@@ -181,10 +141,6 @@ document.addEventListener('DOMContentLoaded', () => {
         cardInterior.classList.remove('is-visible');
 
         setTimeout(() => {
-            if (revealObserver) {
-                revealObserver.disconnect();
-            }
-
             cardInterior.classList.add('hidden');
             cardInterior.classList.remove('is-closing');
             cardInterior.setAttribute('aria-hidden', 'true');
@@ -295,9 +251,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (source && fallback) {
             source.addEventListener('error', () => {
+                video.classList.add('hidden');
                 fallback.classList.remove('hidden');
             });
             video.addEventListener('loadedmetadata', () => {
+                video.classList.remove('hidden');
                 fallback.classList.add('hidden');
             });
         }
@@ -316,50 +274,5 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateMusicUI(false);
             }
         });
-    });
-
-    // Sobres secretos y modal con transición suave
-    function openModal(title, message) {
-        clearTimeout(modalCloseTimer);
-        modalTitle.textContent = title;
-        modalText.textContent = message;
-        modal.classList.remove('hidden');
-
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                modal.classList.add('is-open');
-            });
-        });
-    }
-
-    function closeModal() {
-        modal.classList.remove('is-open');
-        clearTimeout(modalCloseTimer);
-        modalCloseTimer = setTimeout(() => {
-            if (!modal.classList.contains('is-open')) {
-                modal.classList.add('hidden');
-            }
-        }, 560);
-    }
-
-    envelopeButtons.forEach((button) => {
-        button.addEventListener('click', () => {
-            button.classList.add('is-opened');
-            openModal(button.dataset.title, button.dataset.message);
-        });
-    });
-
-    modalCloseBtn.addEventListener('click', closeModal);
-    modalCloseX.addEventListener('click', closeModal);
-    modal.addEventListener('click', (event) => {
-        if (event.target === modal) {
-            closeModal();
-        }
-    });
-
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
-            closeModal();
-        }
     });
 });
